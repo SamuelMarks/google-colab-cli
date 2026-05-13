@@ -127,6 +127,10 @@ def run_automation(
             state.history.log_event(
                 name, "automation", {"op": "drivemount", "path": path, "code": code}
             )
+        elif op == "bucketmount":
+            state.history.log_event(
+                name, "automation", {"op": "bucketmount", "path": path, "code": code}
+            )
         else:
             state.history.log_event(name, "automation", {"op": op, "code": code})
 
@@ -232,7 +236,46 @@ install()
     run_automation(name, "install", code)
 
 
+def bucketmount(
+    bucket: Annotated[str, typer.Argument(help="GCS Bucket name")],
+    session: Annotated[
+        Optional[str], typer.Option("-s", "--session", help="Session name")
+    ] = None,
+    path: Annotated[
+        str, typer.Option("-p", "--path", help="Mount path")
+    ] = "/content/bucket",
+):
+    """Mount Google Cloud Storage Bucket at path"""
+    from colab_cli.common import state
+
+    name = state.resolve_session(session)
+    code = f"""import os, subprocess, sys
+from google.colab import auth
+
+os.environ['USE_AUTH_EPHEM'] = '0'
+auth.authenticate_user()
+
+def run_cmd(cmd):
+    p = subprocess.Popen(cmd, shell=True, stdout=sys.stdout, stderr=sys.stderr)
+    p.wait()
+
+if subprocess.call("which gcsfuse", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) != 0:
+    print("Installing gcsfuse...")
+    run_cmd("echo 'deb http://packages.cloud.google.com/apt gcsfuse-$(lsb_release -c -s) main' | tee /etc/apt/sources.list.d/gcsfuse.list")
+    run_cmd("curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key add -")
+    run_cmd("apt-get -qq update")
+    run_cmd("apt-get -qq install gcsfuse")
+
+os.makedirs('{path}', exist_ok=True)
+print(f"Mounting bucket '{bucket}' to '{path}'...")
+run_cmd(f"gcsfuse --implicit-dirs {bucket} {path}")
+"""
+    typer.echo(f"[colab] Mounting GCS Bucket '{bucket}' to '{path}' on {name}...")
+    run_automation(name, "bucketmount", code, allow_stdin=True, path=path)
+
+
 def register(app: typer.Typer):
     app.command(hidden=True)(auth)
     app.command()(drivemount)
+    app.command()(bucketmount)
     app.command()(install)

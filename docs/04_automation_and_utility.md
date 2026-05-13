@@ -115,7 +115,13 @@ remediation guidance) rather than silently after ~1 minute via the daemon.
     consent URL if needed, and dispatches the required `colab_reply` message to
     the `stdin` channel to unlock the kernel thread.
 
-### 4. Logging and Notebook Capture (`colab log`)
+### 4. Cloud Storage Bucket Mounting (`colab bucketmount`)
+
+-   **Action**: Mount a Google Cloud Storage bucket using `gcsfuse`.
+-   **Code**: Installs `gcsfuse` if missing and runs `gcsfuse --implicit-dirs <bucket> <path>`.
+-   **Handling**: Inherits `google.colab.auth` credentials initialized by `auth.authenticate_user()`. Unlike `drivemount`, this relies directly on `gcloud` Application Default Credentials via `gcsfuse` rather than an ephemeral side-channel.
+
+### 5. Logging and Notebook Capture (`colab log`)
 
 -   **Action**: Capture the session's command history and outputs.
 -   **Storage**: Maintain a local JSON-L file of all major operations,
@@ -125,13 +131,13 @@ remediation guidance) rather than silently after ~1 minute via the daemon.
 -   **Conversion (Planned)**: Future expansion to convert history logs to
     `.ipynb` or `.html`.
 
-### 5. Subscription Management (`colab pay`)
+### 6. Subscription Management (`colab pay`)
 
 -   **Action**: Open the Colab signup page in the user's browser.
 -   **Implementation**: Uses
     `webbrowser.open("https://colab.research.google.com/signup")`.
 
-### 6. Version Information (`colab version`)
+### 7. Version Information (`colab version`)
 
 -   **Action**: Show the current version of the Colab CLI.
 -   **Implementation**:
@@ -141,7 +147,7 @@ remediation guidance) rather than silently after ~1 minute via the daemon.
         Git commit hash using `git rev-parse --short HEAD`.
     -   Dynamic versioning is supported in the build system via `hatch-vcs`.
 
-### 7. Auto-Update (`colab update`)
+### 8. Auto-Update (`colab update`)
 
 -   **Action**: Check if a new version of the Colab CLI is available.
 -   **Auto-check**: The CLI automatically checks for updates once every 24 hours
@@ -187,7 +193,7 @@ remediation guidance) rather than silently after ~1 minute via the daemon.
     `pip` exits non-zero, `colab update --install` propagates the same
     exit code.
 
-### 8. Identity Inspection (`colab whoami`) [developer-only]
+### 9. Identity Inspection (`colab whoami`) [developer-only]
 
 -   **Action**: Resolve the active credentials, mint an access token, and
     print the email, audience, scopes, and expiry of that token.
